@@ -15,10 +15,11 @@ brew install typst
 
 ### 2. 使用模板
 
-1. 修改 `homework_template.typ` 中的标题页信息（课程名称、姓名、学号、日期）
+1. 修改 `typst/homework_template.typ` 中的标题页信息（课程名称、姓名、学号、日期）
 2. 删除示例题目，添加你的题目和解答
 3. 编译生成 PDF：
    ```bash
+   cd typst
    typst compile homework_template.typ
    ```
 
@@ -115,7 +116,7 @@ xelatex -jobname=homework_template_anon '\def\ANON{1}\input{homework_template.te
 
 ## 文件说明
 
-- `homework_template.typ` - 主模板文件
-- `homework_template.pdf` - 编译生成的 PDF
+- `typst/homework_template.typ` - Typst 版主模板文件
+- `typst/homework_template.pdf` - Typst 版编译生成的 PDF
 - `latex/homework_template.tex` - LaTeX 版主模板文件
 - `latex/homework_template.pdf` - LaTeX 版编译生成的 PDF
