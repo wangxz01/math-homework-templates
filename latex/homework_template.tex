@@ -1,0 +1,346 @@
+% !TEX program = xelatex
+% 数学作业通用模板（LaTeX 版）
+% 编译（需编译两遍以生成目录与 PDF 书签）：
+%   latexmk -xelatex homework_template.tex
+%   或运行两次：xelatex homework_template.tex
+% 匿名版（去掉标题页的姓名学号，并清空 PDF 作者信息），同样编译两遍：
+%   xelatex -jobname=homework_template_anon '\def\ANON{1}\input{homework_template.tex}'
+\documentclass[11pt,a4paper]{ctexart}
+
+% ==================== 宏包 ====================
+\usepackage[top=3cm,bottom=3cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\captionsetup{hypcap=false}
+
+% ==================== 基本信息（按需修改） ====================
+\newcommand{\HomeworkTitle}{优化作业四} % 标题
+\newcommand{\CourseName}{优化理论}     % 课程名称
+\newcommand{\StudentName}{张三}        % 姓名
+\newcommand{\StudentID}{20233000}      % 学号
+\newcommand{\SubmitDate}{\today}       % 提交日期，也可写成固定日期，如 {2025年11月4日}
+
+% 中文字体：优先使用 macOS 自带的宋体 / 黑体（含真正的粗体字形），
+% 若不存在（Windows / Linux 等）则回退到 TeX Live 自带的方正字体。
+\IfFontExistsTF{Songti SC Regular}{%
+  \setCJKmainfont{Songti SC Regular}[BoldFont=Songti SC Bold]%
+  \setCJKfamilyfont{zhsong}{Songti SC Regular}[BoldFont=Songti SC Bold]%
+}{%
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf,Extension=.otf]%
+  \setCJKfamilyfont{zhsong}{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf,Extension=.otf]%
+}
+\IfFontExistsTF{Heiti SC Light}{%
+  \setCJKsansfont{Heiti SC Light}[BoldFont=Heiti SC Medium]%
+  \setCJKfamilyfont{zhhei}{Heiti SC Light}[BoldFont=Heiti SC Medium]%
+}{%
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf,Extension=.otf]%
+  \setCJKfamilyfont{zhhei}{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf,Extension=.otf]%
+}
+
+% ==================== 版式 ====================
+\ctexset{
+  section = {
+    numbering = false,
+    format   = {\Large\bfseries\heiti},
+    beforeskip = 2.4ex plus .5ex minus .2ex,
+    afterskip  = 1.8ex plus .3ex,
+  },
+}
+\renewcommand{\contentsname}{目\quad 录}
+
+\usepackage[titles]{tocloft}
+\renewcommand{\cftsecfont}{\bfseries}
+\renewcommand{\cftsecpagefont}{\bfseries}
+\setlength{\cftsecindent}{0pt}
+\setlength{\cftbeforesecskip}{0.6em}
+\renewcommand{\cftsubsecfont}{\small}
+\renewcommand{\cftsubsecpagefont}{\small}
+\setlength{\cftsubsecindent}{2em}
+\setcounter{tocdepth}{2}
+
+% 匿名编译：直接编译输出带姓名学号的版本；
+% 命令行预先定义 \ANON（见文件开头的说明）则输出不含姓名学号的版本
+\newif\ifanon
+\ifdefined\ANON\anontrue\renewcommand{\StudentName}{}\renewcommand{\StudentID}{}\fi
+
+\usepackage{hyperref}
+\hypersetup{
+  pdftitle  = {\HomeworkTitle},
+  pdfauthor = {\StudentName},
+  colorlinks = true, linkcolor = linkblue, urlcolor = linkblue, citecolor = linkblue,
+  bookmarksnumbered = true, bookmarksopen = true, bookmarksdepth = 2,
+}
+
+% ==================== 颜色 ====================
+\definecolor{probgray}{gray}{0.93}
+\definecolor{solrule}{RGB}{45,85,135}
+\definecolor{linkblue}{RGB}{31,119,180}
+% 定理类环境的配色（与 Typst 版一致）
+\definecolor{thmblue}{RGB}{31,119,180}
+\definecolor{thmorange}{RGB}{255,127,14}
+\definecolor{thmgreen}{RGB}{44,160,44}
+\definecolor{thmred}{RGB}{214,39,40}
+\definecolor{thmpurple}{RGB}{148,103,189}
+\definecolor{thmbrown}{RGB}{140,86,75}
+
+% ==================== 列表 ====================
+\setlist{itemsep=2pt,parsep=0pt,topsep=3pt,partopsep=0pt,leftmargin=2.2em}
+\setlist[enumerate,1]{label=\arabic*.}
+\setlist[enumerate,2]{label=(\arabic*),leftmargin=2.6em}
+\setlist[itemize,1]{label=\textbullet}
+\setlist[itemize,2]{label=\textendash,leftmargin=1.8em}
+
+% ==================== 表格 ====================
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ==================== 题目 / 解答 / 注 环境 ====================
+\newtcolorbox{probbox}[2]{%
+  enhanced,
+  colback=probgray, colframe=gray!55, colbacktitle=gray!28, coltitle=black,
+  boxrule=0.5pt, arc=2pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt, toptitle=2pt, bottomtitle=2pt,
+  fonttitle=\bfseries,
+  before skip=1.4em, after skip=0.5em,
+  before upper={\parindent=0pt\parskip=0pt\setlist[itemize,1]{itemsep=1pt,topsep=2pt}},
+  title={题目~#1\hfill{\mdseries\small\color{gray!60!black}#2}},
+}
+% \begin{problem}{编号}{来源标签}{标题} ... \end{problem}
+% 来源标签可留空（如 {}）；标题会自动加入目录
+\newenvironment{problem}[3]{%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{\texorpdfstring{题目~#1\quad #3}{题目 #1 #3}}%
+  \begin{probbox}{#1\quad #3}{#2}%
+}{\end{probbox}}
+
+% 解答：左侧带竖线，可跨页
+\newtcolorbox{solution}{%
+  enhanced, breakable, sharp corners,
+  colback=white, colframe=solrule,
+  boxrule=0pt, leftrule=2.5pt, arc=0pt,
+  left=10pt, right=4pt, top=3pt, bottom=3pt,
+  before skip=0.4em, after skip=1.8em,
+  before upper={\noindent\textbf{解：}\ignorespaces},
+}
+
+% 注：\begin{remark}[注] ... \end{remark}
+\newtcolorbox{remark}[1][注]{%
+  enhanced, breakable,
+  colback=gray!7, colframe=gray!65,
+  boxrule=0.5pt, arc=2pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fonttitle=\bfseries, coltitle=black, colbacktitle=gray!20,
+  before skip=0.5em, after skip=0.5em,
+  title={#1},
+}
+
+% ==================== 定理类环境 ====================
+% \begin{theorem}[定理 X.Y] ... \end{theorem}，方括号内为标题，可省略。
+% 其余环境用法相同：lemma 引理、definition 定义、proposition 命题、
+% corollary 推论、example 例子。
+\newtcolorbox{thmbox}[2]{%
+  enhanced, breakable,
+  colback=#2!5, colframe=#2!85!black, colbacktitle=#2!5, coltitle=#2!35!black,
+  boxrule=0.8pt, arc=2pt, titlerule=0pt,
+  left=8pt, right=8pt, top=4pt, bottom=4pt, toptitle=4pt, bottomtitle=0pt,
+  fonttitle=\bfseries,
+  before skip=0.8em, after skip=0.8em,
+  title={#1},
+}
+\newenvironment{theorem}[1][定理]{\begin{thmbox}{#1}{thmblue}}{\end{thmbox}}
+\newenvironment{lemma}[1][引理]{\begin{thmbox}{#1}{thmorange}}{\end{thmbox}}
+\newenvironment{definition}[1][定义]{\begin{thmbox}{#1}{thmgreen}}{\end{thmbox}}
+\newenvironment{proposition}[1][命题]{\begin{thmbox}{#1}{thmred}}{\end{thmbox}}
+\newenvironment{corollary}[1][推论]{\begin{thmbox}{#1}{thmpurple}}{\end{thmbox}}
+\newenvironment{example}[1][例子]{\begin{thmbox}{#1}{thmbrown}}{\end{thmbox}}
+
+% ==================== 证明环境 ====================
+% 中文没有斜体字形：把 amsthm 的“证明.”改为加粗的“证明：”，证毕符号用实心方块
+\providecommand{\proofname}{Proof}
+\renewcommand{\proofname}{证明}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\makeatletter
+\renewenvironment{proof}[1][\proofname]{%
+  \par\pushQED{\qed}\normalfont\topsep6\p@\@plus6\p@\relax
+  \trivlist\item[\hskip\labelsep\bfseries #1：]\ignorespaces
+}{\popQED\endtrivlist\@endpefalse}
+\makeatother
+
+% ==================== 代码 ====================
+\lstset{
+  basicstyle=\small\ttfamily,
+  backgroundcolor=\color{gray!10},
+  frame=single, rulecolor=\color{gray!50},
+  framerule=0.4pt, framesep=4pt, xleftmargin=3pt, xrightmargin=3pt,
+  aboveskip=4pt, belowskip=4pt,
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false,
+}
+
+\begin{document}
+\pagestyle{plain}
+
+% ==================== 标题页 ====================
+\begin{titlepage}
+  \vspace*{3.2cm}
+  \begin{center}
+    {\heiti\bfseries\zihao{1} \HomeworkTitle\par}
+    \vspace{2em}
+    \ifanon\vspace{1.6em}\else
+      {\zihao{4} 姓名：\StudentName\qquad 学号：\StudentID\par}%
+      \vspace{0.8em}%
+    \fi
+    {\zihao{-4} 课程：\CourseName\qquad 提交日期：\SubmitDate\par}
+  \end{center}
+  \vspace{3em}
+  \noindent
+  \begin{remark}[说明]
+    \parindent=0pt
+    本文件是模板示例：第一章演示题目与解答的基本用法，第二章演示定义、定理与证明环境，第三章演示表格与代码。\par
+    使用时请修改文件开头“基本信息”部分，并删除示例题目。
+  \end{remark}
+\end{titlepage}
+
+% ==================== 目录 ====================
+\tableofcontents
+\newpage
+
+% ==================== 示例正文（使用时删除） ====================
+\section{第一章\texorpdfstring{\quad}{ }题目与解答}
+
+\begin{problem}{1}{习题 2.3}{KKT 乘子的唯一性}
+若在点 $x^*$ 处 KKT 条件满足，$\{a_i(x^*),\, i \in I^* \cup E\}$ 线性无关，证明：$x^*$ 对应的 Lagrange 乘子 $\lambda^*$ 唯一。
+\end{problem}
+
+\begin{solution}
+假设存在两组满足 KKT 条件的乘子 $(\lambda^{(1)}, \mu^{(1)})$ 和 $(\lambda^{(2)}, \mu^{(2)})$，其中 $\lambda^{(k)} = (\lambda_i^{(k)},\, i \in I)$ 为不等式约束的乘子，$\mu^{(k)} = (\mu_j^{(k)},\, j \in E)$ 为等式约束的乘子，$k = 1, 2$。
+
+由 KKT 条件的梯度条件，有
+\begin{align*}
+\nabla f(x^*) + \sum_{i \in I^*} \lambda_i^{(1)} a_i(x^*) + \sum_{j \in E} \mu_j^{(1)} a_j(x^*) &= 0, \\
+\nabla f(x^*) + \sum_{i \in I^*} \lambda_i^{(2)} a_i(x^*) + \sum_{j \in E} \mu_j^{(2)} a_j(x^*) &= 0.
+\end{align*}
+两式相减，得
+\[
+\sum_{i \in I^*} \bigl(\lambda_i^{(1)} - \lambda_i^{(2)}\bigr) a_i(x^*) + \sum_{j \in E} \bigl(\mu_j^{(1)} - \mu_j^{(2)}\bigr) a_j(x^*) = 0.
+\]
+
+\begin{proof}
+由于 $\{a_i(x^*),\, i \in I^* \cup E\}$ 线性无关，上式中各系数均为零，即
+\[
+\lambda_i^{(1)} = \lambda_i^{(2)}\ (i \in I^*), \qquad \mu_j^{(1)} = \mu_j^{(2)}\ (j \in E).
+\]
+对于 $i \in I \setminus I^*$（不起作用的不等式约束），由互补松弛条件知 $\lambda_i^{(1)} = \lambda_i^{(2)} = 0$。综上，$(\lambda^{(1)}, \mu^{(1)}) = (\lambda^{(2)}, \mu^{(2)})$，即 $x^*$ 对应的 Lagrange 乘子唯一。
+\end{proof}
+\end{solution}
+
+\begin{remark}[注]
+题中的线性无关条件即 LICQ（线性无关约束规格）。若去掉该条件，KKT 乘子仍可能存在，但未必唯一。
+\end{remark}
+
+\section{第二章\texorpdfstring{\quad}{ }定义、定理与证明}
+
+\begin{problem}{2}{}{收敛数列的极限唯一性}
+用 $\varepsilon$-$N$ 语言证明：收敛数列的极限是唯一的。
+\end{problem}
+
+\begin{solution}
+先回顾数列极限的定义。
+\begin{definition}[定义]
+设 $\{a_n\}$ 是一个数列，$A$ 是一个实数。若对任意 $\varepsilon > 0$，存在正整数 $N$，使得当 $n > N$ 时恒有 $|a_n - A| < \varepsilon$，则称数列 $\{a_n\}$ 收敛于 $A$，记作 $\lim\limits_{n \to \infty} a_n = A$。
+\end{definition}
+
+\begin{proof}
+设 $\lim\limits_{n \to \infty} a_n = A$，$\lim\limits_{n \to \infty} a_n = B$。对任意 $\varepsilon > 0$，由定义存在正整数 $N_1, N_2$，使得
+\[
+n > N_1 \text{ 时 } |a_n - A| < \frac{\varepsilon}{2}, \qquad n > N_2 \text{ 时 } |a_n - B| < \frac{\varepsilon}{2}.
+\]
+取 $N = \max\{N_1, N_2\}$，则当 $n > N$ 时，
+\[
+|A - B| \le |A - a_n| + |a_n - B| < \frac{\varepsilon}{2} + \frac{\varepsilon}{2} = \varepsilon.
+\]
+由 $\varepsilon$ 的任意性，非负数 $|A - B|$ 可以小于任意正数，故 $|A - B| = 0$，即 $A = B$。
+\end{proof}
+\end{solution}
+
+\begin{problem}{3}{}{利用均值不等式求最小值}
+设 $x > 0$，求 $x + \dfrac{1}{x}$ 的最小值，并求出取到最小值时的 $x$。
+\end{problem}
+
+\begin{solution}
+\begin{theorem}[均值不等式]
+对任意正实数 $a, b$，有 $\dfrac{a + b}{2} \ge \sqrt{ab}$，等号成立当且仅当 $a = b$。
+\end{theorem}
+取 $a = x$，$b = \dfrac{1}{x}$，由均值不等式得
+\[
+x + \frac{1}{x} \ge 2\sqrt{x \cdot \frac{1}{x}} = 2,
+\]
+等号成立当且仅当 $x = \dfrac{1}{x}$，即 $x = 1$（$x > 0$）。故最小值为 $\boxed{2}$，在 $x = 1$ 处取得。
+\end{solution}
+
+\section{第三章\texorpdfstring{\quad}{ }表格与代码}
+
+\begin{problem}{4}{习题 1.4}{牛顿迭代法求平方根}
+用牛顿迭代法求 $\sqrt{2}$ 的近似值：取初值 $x_0 = 1$，迭代 3 次，并把每一步的 $x_k$ 与残差 $|x_k^2 - 2|$ 填入表格。
+\end{problem}
+
+\begin{solution}
+对 $f(x) = x^2 - 2$ 使用牛顿迭代 $x_{k+1} = x_k - \dfrac{f(x_k)}{f'(x_k)}$，得迭代公式
+\[
+x_{k+1} = x_k - \frac{x_k^2 - 2}{2x_k} = \frac{1}{2}\left(x_k + \frac{2}{x_k}\right).
+\]
+逐步计算的结果见表~\ref{tab:newton}。
+
+\noindent\begin{minipage}{\linewidth}
+  \small
+  \captionof{table}{牛顿迭代法的迭代过程}
+  \label{tab:newton}
+  \begin{tabularx}{\linewidth}{c c c Y}
+    \toprule
+    \rowcolor{gray!15}
+    $k$ & $x_k$ & $|x_k^2 - 2|$ & 备注 \\
+    \midrule
+    0 & 1.0000000 & 1.0000000 & 初值 \\
+    1 & 1.5000000 & 0.2500000 & 残差缩小为上一步的 $1/4$ \\
+    2 & 1.4166667 & 0.0069444 & 与 $\sqrt{2}$ 的前 2 位小数一致 \\
+    3 & 1.4142157 & 0.0000060 & 与 $\sqrt{2}$ 的前 5 位小数一致 \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+
+故 $x_3 = 1.4142157$ 即为迭代 3 次的近似值，而 $\sqrt{2} = 1.4142136\cdots$。
+\end{solution}
+
+\begin{remark}[注]
+由迭代公式可验证 $x_{k+1}^2 - 2 = \dfrac{(x_k^2 - 2)^2}{4x_k^2}$，即残差按平方速度下降，这正是牛顿迭代法局部二次收敛的体现。
+\end{remark}
+
+\begin{problem}{5}{}{阅读代码}
+阅读下面的 Python 代码，说明其功能，并写出程序的输出。
+\begin{lstlisting}[language=Python]
+def gcd(a: int, b: int) -> int:
+    # Euclidean algorithm
+    while b:
+        a, b = b, a % b
+    return a
+
+print(gcd(252, 198))
+\end{lstlisting}
+\end{problem}
+
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{功能：} 代码用辗转相除法求两个整数的最大公约数。每一轮用 $a$ 除以 $b$ 的余数替换 $b$，并用原来的 $b$ 替换 $a$，直到 $b$ 为 0，此时 $a$ 即为最大公约数。
+  \item \textbf{计算过程：} $252 = 1 \times 198 + 54$，$198 = 3 \times 54 + 18$，$54 = 3 \times 18 + 0$，故 $\gcd(252, 198) = 18$。
+\end{enumerate}
+因此程序的输出为 \texttt{18}，即 $\boxed{\gcd(252, 198) = 18}$。
+\end{solution}
+
+\end{document}
